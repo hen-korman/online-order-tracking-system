@@ -1,0 +1,23 @@
+{
+  "name": "online-order-tracking-system",
+  "version": "1.0.0",
+  "description": "מערכת מעקב הזמנות אונליין - אפליקציה מקומית עם backend לסנכרון ומעקב",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "serve": "node server.js",
+    "gmail:auth": "node scripts/gmail-refresh-token.js"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  },
+  "keywords": [
+    "order-tracking",
+    "local-first",
+    "hebrew",
+    "rtl"
+  ],
+  "author": "Hen",
+  "license": "UNLICENSED",
+  "private": true
+}

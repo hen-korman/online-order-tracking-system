@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מעקב הזמנות אונליין</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #1a1f36;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --danger: #dc2626;
+    --success: #059669;
+    --warning: #d97706;
+    --info: #0284c7;
+    --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Heebo", "Rubik", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1280px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 { font-size: 28px; font-weight: 700; }
+  h1 .emoji { margin-left: 8px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button, .btn {
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #f9fafb; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-ghost { background: transparent; color: var(--muted); padding: 6px 10px; }
+  .btn-ghost:hover { background: #f3f4f6; color: var(--text); }
+  .btn-sm { padding: 6px 10px; font-size: 13px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card);
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .stat-label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .stat-value { font-size: 24px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-header h2 { font-size: 16px; font-weight: 600; }
+  .card-body { padding: 20px; }
+  .collapsed .card-body { display: none; }
+  .collapsed .chevron { transform: rotate(-90deg); }
+  .chevron { transition: transform 0.2s; color: var(--muted); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .form-group.full { grid-column: 1 / -1; }
+  input, select, textarea {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+
+  .filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .filters input, .filters select {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .filters .search { flex: 1; min-width: 200px; }
+
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 12px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  th {
+    background: #f9fafb;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th:hover { background: #f3f4f6; }
+  th .sort-indicator { font-size: 10px; margin-right: 4px; color: var(--muted); }
+  tbody tr:hover { background: #fafbff; }
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-ordered    { background: #dbeafe; color: #1e40af; }
+  .badge-processing { background: #fef3c7; color: #92400e; }
+  .badge-shipped    { background: #e0e7ff; color: #3730a3; }
+  .badge-transit    { background: #ccfbf1; color: #115e59; }
+  .badge-delivered  { background: #d1fae5; color: #065f46; }
+  .badge-cancelled  { background: #fee2e2; color: #991b1b; }
+  .badge-returned   { background: #f3e8ff; color: #6b21a8; }
+
+  .actions { display: flex; gap: 4px; }
+  .tracking-link { color: var(--accent); text-decoration: none; font-family: monospace; font-size: 13px; }
+  .tracking-link:hover { text-decoration: underline; }
+
+  .map-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.8fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  .map-stage {
+    position: relative;
+    min-height: 280px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.85), rgba(255,255,255,0.35)),
+      radial-gradient(circle at 18% 28%, #dbeafe 0 13%, transparent 14%),
+      radial-gradient(circle at 68% 42%, #dcfce7 0 17%, transparent 18%),
+      radial-gradient(circle at 42% 76%, #fef3c7 0 12%, transparent 13%),
+      #eef2ff;
+  }
+  .map-route {
+    position: absolute;
+    inset: 44px 56px;
+    border-top: 3px dashed rgba(79, 70, 229, 0.35);
+    transform: rotate(-7deg);
+    transform-origin: center;
+  }
+  .map-marker {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 3px solid white;
+    background: var(--accent);
+    box-shadow: 0 4px 12px rgba(26, 31, 54, 0.22);
+    transform: translate(-50%, -50%);
+  }
+  .map-marker.delivered { background: var(--success); }
+  .map-marker.processing { background: var(--warning); }
+  .map-marker.cancelled, .map-marker.returned { background: var(--danger); }
+  .map-marker::after {
+    content: attr(data-label);
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 120px;
+    max-width: 190px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.3;
+    box-shadow: var(--shadow);
+    white-space: normal;
+  }
+  .map-list {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .map-list-item {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: white;
+    color: var(--text);
+    display: block;
+    text-align: right;
+    padding: 10px 12px;
+  }
+  .map-list-item:hover { background: #f9fafb; }
+  .map-list-title { font-weight: 600; font-size: 13px; }
+  .map-list-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .map-empty {
+    color: var(--muted);
+    padding: 28px;
+    text-align: center;
+  }
+  .sync-note {
+    margin: -4px 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 8px 12px;
+    font-size: 14px;
+  }
+  .detail-label { color: var(--muted); }
+  .detail-value { color: var(--text); word-break: break-word; }
+  .detail-value a { color: var(--accent); }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal h3 { font-size: 20px; margin-bottom: 16px; }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-start;
+    margin-top: 20px;
+  }
+  .hidden { display: none !important; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    box-shadow: var(--shadow-lg);
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    h1 { font-size: 22px; }
+    th, td { padding: 8px; font-size: 13px; }
+    .map-layout { grid-template-columns: 1fr; }
+    .map-marker::after { max-width: 130px; min-width: 90px; }
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1><span class="emoji">📦</span>מעקב הזמנות אונליין</h1>
+    <div class="header-actions">
+      <button class="btn btn-primary btn-sm" onclick="importExtracted()" title="טוען הזמנות שחולצו אוטומטית מתיבת ה-Gmail וה-Outlook שלך">✨ טען הזמנות שחולצו ממיילים</button>
+      <button class="btn btn-secondary btn-sm" onclick="syncUnreadEmails()" title="בודק מיילים חדשים שלא נקראו ומייבא פרטי הזמנות כאשר backend מחובר">סנכרון מחדש</button>
+      <button class="btn btn-danger btn-sm" onclick="resetAndSync()" title="מוחק את הנתונים המקומיים ומבצע סנכרון מלא מחדש">מחק הכל וסנכרן</button>
+      <button class="btn btn-secondary btn-sm" onclick="checkTrackingStatuses()" title="בודק סטטוס משלוחים להזמנות עם מספר מעקב כאשר backend מחובר">בדוק מעקב</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportData()">ייצוא JSON</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-file').click()">ייבוא JSON</button>
+      <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+  <div class="sync-note" id="sync-note"></div>
+
+  <div class="card" id="form-card">
+    <div class="card-header" onclick="toggleCard('form-card')">
+      <h2>➕ הוספת הזמנה חדשה</h2>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <form id="order-form" onsubmit="return submitForm(event)">
+        <input type="hidden" id="order-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="name">שם ההזמנה / מוצר *</label>
+            <input type="text" id="name" required placeholder="למשל: אוזניות Sony">
+          </div>
+          <div class="form-group">
+            <label for="store">חנות / ספק *</label>
+            <input type="text" id="store" required placeholder="Amazon, Aliexpress, KSP..." list="stores-list">
+            <datalist id="stores-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="category">קטגוריה</label>
+            <select id="category">
+              <option value="">— בחר —</option>
+              <option value="אלקטרוניקה">אלקטרוניקה</option>
+              <option value="ביגוד והנעלה">ביגוד והנעלה</option>
+              <option value="בית וגן">בית וגן</option>
+              <option value="ספרים">ספרים</option>
+              <option value="מזון ומשקאות">מזון ומשקאות</option>
+              <option value="בריאות ויופי">בריאות ויופי</option>
+              <option value="צעצועים וילדים">צעצועים וילדים</option>
+              <option value="ספורט ופנאי">ספורט ופנאי</option>
+              <option value="רכב">רכב</option>
+              <option value="אחר">אחר</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="date">תאריך הזמנה *</label>
+            <input type="date" id="date" required>
+          </div>
+          <div class="form-group">
+            <label for="amount">סכום</label>
+            <input type="number" id="amount" step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="currency">מטבע</label>
+            <select id="currency">
+              <option value="ILS">₪ ש״ח</option>
+              <option value="USD">$ דולר</option>
+              <option value="EUR">€ יורו</option>
+              <option value="GBP">£ לירה</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="status">סטטוס *</label>
+            <select id="status" required>
+              <option value="ordered">הוזמנה</option>
+              <option value="processing">בעיבוד</option>
+              <option value="shipped">נשלחה</option>
+              <option value="transit">במשלוח</option>
+              <option value="delivered">הגיעה</option>
+              <option value="cancelled">בוטלה</option>
+              <option value="returned">בהחזרה</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tracking">מספר מעקב / איתור חבילה</label>
+            <input type="text" id="tracking" placeholder="LP123456789IL">
+          </div>
+          <div class="form-group">
+            <label for="trackingUrl">קישור מעקב (אופציונלי)</label>
+            <input type="url" id="trackingUrl" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label for="currentLocation">מיקום נוכחי</label>
+            <input type="text" id="currentLocation" placeholder="למשל: מרכז מיון / בדרך לישראל / פדואל">
+          </div>
+          <div class="form-group">
+            <label for="expectedDate">תאריך הגעה משוער</label>
+            <input type="date" id="expectedDate">
+          </div>
+          <div class="form-group full">
+            <label for="notes">הערות</label>
+            <textarea id="notes" placeholder="הערות נוספות, מספר הזמנה, פרטים..."></textarea>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">שמור הזמנה</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">נקה טופס</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="filters">
+    <input type="text" class="search" id="search" placeholder="🔍 חיפוש לפי שם, חנות, מעקב, הערות..." oninput="render()">
+    <select id="filter-status" onchange="render()">
+      <option value="">כל הסטטוסים</option>
+      <option value="ordered">הוזמנה</option>
+      <option value="processing">בעיבוד</option>
+      <option value="shipped">נשלחה</option>
+      <option value="transit">במשלוח</option>
+      <option value="delivered">הגיעה</option>
+      <option value="cancelled">בוטלה</option>
+      <option value="returned">בהחזרה</option>
+    </select>
+    <select id="filter-category" onchange="render()">
+      <option value="">כל הקטגוריות</option>
+    </select>
+    <select id="filter-store" onchange="render()">
+      <option value="">כל החנויות</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="clearFilters()">נקה סינון</button>
+  </div>
+
+  <div class="card" id="map-card">
+    <div class="card-header" onclick="toggleCard('map-card')">
+      <h2>מפת מיקומי הזמנות</h2>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="map-layout">
+        <div class="map-stage" id="orders-map">
+          <div class="map-route"></div>
+        </div>
+        <div class="map-list" id="map-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrapper">
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th onclick="setSort('date')">תאריך <span class="sort-indicator" id="sort-date"></span></th>
+            <th onclick="setSort('name')">מוצר <span class="sort-indicator" id="sort-name"></span></th>
+            <th onclick="setSort('store')">חנות <span class="sort-indicator" id="sort-store"></span></th>
+            <th onclick="setSort('category')">קטגוריה <span class="sort-indicator" id="sort-category"></span></th>
+            <th onclick="setSort('amount')">סכום <span class="sort-indicator" id="sort-amount"></span></th>
+            <th onclick="setSort('status')">סטטוס <span class="sort-indicator" id="sort-status"></span></th>
+            <th>מעקב</th>
+            <th>מיקום / הגעה</th>
+            <th>פעולות</th>
+          </tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="details-modal" onclick="closeDetailsModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="details-title">פרטי מיקום</h3>
+    <div id="details-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="details-primary-action">פתח מעקב</button>
+      <button type="button" class="btn btn-secondary" onclick="hideDetailsModal()">סגור</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'orderTrackerData_v1';
+
+  // הזמנות שחולצו אוטומטית ע"י Claude מסריקת תיבות Gmail ו-Outlook (6 חודשים אחרונים)
+  const EXTRACTED_ORDERS = [
+    {
+      "id": "ext-temu-097",
+      "name": "הזמנת Temu",
+      "store": "Temu",
+      "category": "אחר",
+      "date": "2026-04-08",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "transit",
+      "tracking": "97395104",
+      "trackingUrl": "https://app.temu.com/cmsg_transit.html?_cmsg_biz=2001&_cmsg_channel=mail&_cmsg_locale=97~en~ILS&_order_ticket=d864beec184bdb4f9378d76d5a4b87f2eb3cf96872282ac1d069ea842601003061dda4805f6b86b2&parent_order_sn=PO-097-16847808635513546&_logistic_page_from=111&msgid=97-20260424-04-B-989631495248203776-427-Prwkwfut&_p_landing=1&_x_src=mail",
+      "currentLocation": "נשלחה עם Cheetah",
+      "locationDetails": "מייל לא נקרא מ-Temu: ההזמנה נשלחה ומספר המעקב של Cheetah הוא 97395104. יעד: משתלת הקו הירוק, הראל 10, פדואל. אם תימסר אחרי 26/05 יינתן קרדיט.",
+      "expectedDate": "2026-05-26",
+      "trackingStatusSource": "מיילים לא נקראו",
+      "notes": "הזמנה אושרה. איסוף ממשתלת הקו הירוק, הראל 10 פדואל. מספר מעקב Cheetah: 97395104. חלון הגעה: עד 26/05. יש לאמת סכום.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-madipharm-808590",
+      "name": "Mustela - שמן רחצה לגוף ולשיער (x2)",
+      "store": "מדי פארם",
+      "category": "בריאות ויופי",
+      "date": "2026-04-21",
+      "amount": 191.80,
+      "currency": "ILS",
+      "status": "processing",
+      "tracking": "808590",
+      "trackingUrl": "",
+      "expectedDate": "",
+      "notes": "2 × 89.90₪ + משלוח 12₪ = 191.80₪. איסוף ממשתלת הקו הירוק.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-sadeh-leshomron",
+      "name": "מלפפון, שרי תמר (x2), תות שדה (x2)",
+      "store": "מהשדה לשומרון",
+      "category": "מזון ומשקאות",
+      "date": "2026-04-23",
+      "amount": 72.00,
+      "currency": "ILS",
+      "status": "ordered",
+      "tracking": "",
+      "trackingUrl": "",
+      "expectedDate": "",
+      "notes": "מלפפון 11₪ + שרי תמר 14₪×2 + תות 19₪×2 - 5₪ הנחה = 72₪. איסוף מלשם.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1120050837951034",
+      "name": "Leather Hole Punch (Yellow)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-04-16",
+      "amount": 25.78,
+      "currency": "ILS",
+      "status": "shipped",
+      "tracking": "1120050837951034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1120050837951034",
+      "expectedDate": "",
+      "notes": "נשלח ל-Gefen 14/2 Alei Zahav.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1120050837931034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-04-16",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "shipped",
+      "tracking": "1120050837931034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1120050837931034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1120050837891034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-04-16",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "shipped",
+      "tracking": "1120050837891034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1120050837891034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119447089521034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-03-15",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119447089521034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119447089521034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119447089501034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-03-15",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119447089501034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119447089501034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119447089421034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-03-15",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119447089421034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119447089421034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119447089481034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-03-15",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119447089481034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119447089481034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119033708721034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-18",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119033708721034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119033708721034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119033708701034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-18",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119033708701034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119033708701034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119033708641034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-18",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119033708641034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119033708641034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119033708661034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-18",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119033708661034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119033708661034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1119033708681034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-18",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1119033708681034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1119033708681034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1118869535831034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-05",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1118869535831034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1118869535831034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1118830940651034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-02",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1118830940651034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1118830940651034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1118830940631034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2026-02-02",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1118830940631034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1118830940631034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1117824525711034",
+      "name": "הזמנת AliExpress (לאמת פריט)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2025-12-15",
+      "amount": 44.18,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1117824525711034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1117824525711034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. סכום אומת מתוך המייל.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1116777985641034",
+      "name": "הזמנת AliExpress (לאמת פריט)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2025-11-20",
+      "amount": 104.94,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1116777985641034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1116777985641034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. סכום אומת מתוך המייל.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    },
+    {
+      "id": "ext-ali-1116787676131034",
+      "name": "הזמנת AliExpress (לאמת פריט וסכום)",
+      "store": "AliExpress",
+      "category": "אחר",
+      "date": "2025-10-15",
+      "amount": 0,
+      "currency": "ILS",
+      "status": "delivered",
+      "tracking": "1116787676131034",
+      "trackingUrl": "https://www.aliexpress.com/p/order/detail.html?orderId=1116787676131034",
+      "expectedDate": "",
+      "notes": "זוהתה באמצעות סריקת מיילים. יש להשלים פרטים.",
+      "createdAt": "2026-04-23T00:00:00.000Z",
+      "updatedAt": "2026-04-23T00:00:00.000Z"
+    }
+  ];
+
+  function importExtracted() {
+    const existingIds = new Set(orders.map(o => o.id));
+    const newOnes = EXTRACTED_ORDERS.filter(o => !existingIds.has(o.id));
+    if (newOnes.length === 0) {
+      toast('כל ההזמנות שחולצו כבר טעונות במערכת');
+      return;
+    }
+    if (!confirm(`נמצאו ${EXTRACTED_ORDERS.length} הזמנות שחולצו מהמיילים.\n${newOnes.length} חדשות ייתווספו למערכת.\n\nלהמשיך?`)) return;
+    orders = orders.concat(newOnes);
+    save();
+    render();
+    toast(`נוספו ${newOnes.length} הזמנות שחולצו ממיילים`);
+  }
+
+  function mergeOrders(incoming, sourceLabel = 'סנכרון') {
+    const syncFields = ['status', 'tracking', 'trackingUrl', 'expectedDate', 'notes', 'currentLocation', 'locationDetails'];
+    let added = 0;
+    let updated = 0;
+    const byId = new Map(orders.map((o, index) => [o.id, { order: o, index }]));
+
+    incoming.forEach(source => {
+      const existing = byId.get(source.id) || findExistingOrder(source);
+      if (!existing) {
+        orders.push({ ...source, syncSource: source.syncSource || sourceLabel, updatedAt: new Date().toISOString() });
+        added++;
+        return;
+      }
+
+      const patch = {};
+      syncFields.forEach(field => {
+        const nextValue = source[field] || '';
+        if ((existing.order[field] || '') !== nextValue) patch[field] = nextValue;
+      });
+
+      if (Object.keys(patch).length > 0) {
+        orders[existing.index] = {
+          ...existing.order,
+          ...patch,
+          syncSource: source.syncSource || existing.order.syncSource || sourceLabel,
+          updatedAt: new Date().toISOString()
+        };
+        updated++;
+      }
+    });
+
+    return { added, updated };
+  }
+
+  function getOrderKeys(o) {
+    const keys = [];
+    if (o.id) keys.push(`id:${o.id}`);
+    if (o.tracking) keys.push(`tracking:${String(o.tracking).toLowerCase()}`);
+    const text = [o.trackingUrl, o.notes, o.locationDetails, o.name].filter(Boolean).join(' ');
+    const orderMatches = text.match(/\b(?:PO-\d{3}-\d+|\d{10,}|GPA\.[\d.-]+|[A-Z]{1,4}\d{6,}[A-Z0-9]*)\b/g) || [];
+    orderMatches.forEach(value => keys.push(`ref:${value.toLowerCase()}`));
+    return [...new Set(keys)];
+  }
+
+  function findExistingOrder(source) {
+    const sourceKeys = new Set(getOrderKeys(source));
+    if (sourceKeys.size === 0) return null;
+    for (let index = 0; index < orders.length; index++) {
+      const currentKeys = getOrderKeys(orders[index]);
+      if (currentKeys.some(key => sourceKeys.has(key))) {
+        return { order: orders[index], index };
+      }
+    }
+    return null;
+  }
+
+  function resyncExtracted() {
+    const result = mergeOrders(EXTRACTED_ORDERS, 'רשימה מקומית');
+    if (result.added === 0 && result.updated === 0) {
+      toast('הכל כבר מסונכרן');
+      return;
+    }
+
+    save();
+    render();
+    toast(`סונכרנו ${result.updated} ועוד ${result.added} חדשות`);
+  }
+
+  async function syncUnreadEmails() {
+    setSyncNote('בודק מיילים חדשים שלא נקראו...');
+    try {
+      const response = await fetch('/api/sync-unread-emails', { method: 'POST' });
+      if (!response.ok) throw new Error('sync-endpoint-unavailable');
+      const payload = await response.json();
+      const incoming = Array.isArray(payload.orders) ? payload.orders : [];
+      const result = mergeOrders(incoming, 'מיילים לא נקראו');
+      save();
+      render();
+      setSyncNote(payload.warning || `סנכרון מיילים הסתיים: ${result.added} חדשות, ${result.updated} עודכנו.`);
+      toast(`יובאו ${result.added} הזמנות חדשות מהמייל`);
+    } catch (err) {
+      resyncExtracted();
+      setSyncNote('כדי לבדוק מיילים לא נקראו בזמן אמת צריך backend שמחובר ל-Gmail/Outlook. בינתיים רועננה הרשימה המקומית.');
+    }
+  }
+
+  async function resetAndSync() {
+    if (!confirm('למחוק את כל ההזמנות המקומיות ולבצע סנכרון מחדש מהמיילים?')) return;
+    orders = [];
+    save();
+    render();
+    await syncUnreadEmails();
+  }
+
+  async function checkTrackingStatuses() {
+    const trackable = orders.filter(o => o.tracking || o.trackingUrl);
+    if (trackable.length === 0) {
+      toast('אין הזמנות עם מספר מעקב');
+      return;
+    }
+
+    setSyncNote(`בודק סטטוס מעקב עבור ${trackable.length} הזמנות...`);
+    try {
+      const response = await fetch('/api/tracking-statuses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orders: trackable })
+      });
+      if (!response.ok) throw new Error('tracking-endpoint-unavailable');
+      const payload = await response.json();
+      applyTrackingUpdates(Array.isArray(payload.updates) ? payload.updates : []);
+      setSyncNote(payload.warning || 'בדיקת המעקב הסתיימה.');
+    } catch (err) {
+      const inferred = trackable.map(inferTrackingUpdate).filter(Boolean);
+      applyTrackingUpdates(inferred);
+      setSyncNote('אין כרגע חיבור לספקי מעקב חיים, אז עודכן מיקום משוער לפי מספר מעקב, קישור וסטטוס קיים.');
+    }
+  }
+
+  function applyTrackingUpdates(updates) {
+    let updated = 0;
+    const byId = new Map(orders.map((o, index) => [o.id, index]));
+    updates.forEach(update => {
+      const idx = byId.get(update.id);
+      if (idx == null) return;
+      orders[idx] = {
+        ...orders[idx],
+        ...update,
+        trackingCheckedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      updated++;
+    });
+    save();
+    render();
+    toast(`עודכנו ${updated} סטטוסי מעקב`);
+  }
+
+  function inferTrackingUpdate(order) {
+    const location = getOrderLocation(order);
+    const hasCarrierPage = Boolean(order.trackingUrl);
+    return {
+      id: order.id,
+      currentLocation: order.currentLocation || location,
+      locationDetails: order.locationDetails || [
+        `מספר מעקב: ${order.tracking || 'אין'}`,
+        `מקור בדיקה: ${hasCarrierPage ? 'קישור מעקב קיים' : 'הערכה מקומית'}`,
+        `סטטוס נוכחי: ${STATUS_LABELS[order.status] || order.status || 'לא ידוע'}`
+      ].join('\n'),
+      trackingStatusSource: hasCarrierPage ? 'tracking-link' : 'local-inference'
+    };
+  }
+
+  function setSyncNote(text) {
+    document.getElementById('sync-note').textContent = text || '';
+  }
+  const STATUS_LABELS = {
+    ordered: 'הוזמנה',
+    processing: 'בעיבוד',
+    shipped: 'נשלחה',
+    transit: 'במשלוח',
+    delivered: 'הגיעה',
+    cancelled: 'בוטלה',
+    returned: 'בהחזרה'
+  };
+  const CURRENCY_SYMBOLS = { ILS: '₪', USD: '$', EUR: '€', GBP: '£' };
+
+  let orders = [];
+  let sortField = 'date';
+  let sortDir = 'desc';
+
+  // Load on startup
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      orders = raw ? JSON.parse(raw) : [];
+    } catch(e) { orders = []; }
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function toggleCard(id) {
+    document.getElementById(id).classList.toggle('collapsed');
+  }
+
+  function submitForm(e) {
+    e.preventDefault();
+    const id = document.getElementById('order-id').value;
+    const data = {
+      id: id || uid(),
+      name: document.getElementById('name').value.trim(),
+      store: document.getElementById('store').value.trim(),
+      category: document.getElementById('category').value,
+      date: document.getElementById('date').value,
+      amount: parseFloat(document.getElementById('amount').value) || 0,
+      currency: document.getElementById('currency').value,
+      status: document.getElementById('status').value,
+      tracking: document.getElementById('tracking').value.trim(),
+      trackingUrl: document.getElementById('trackingUrl').value.trim(),
+      currentLocation: document.getElementById('currentLocation').value.trim(),
+      expectedDate: document.getElementById('expectedDate').value,
+      notes: document.getElementById('notes').value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+    if (id) {
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx >= 0) orders[idx] = { ...orders[idx], ...data };
+      toast('ההזמנה עודכנה');
+    } else {
+      data.createdAt = new Date().toISOString();
+      orders.push(data);
+      toast('ההזמנה נוספה');
+    }
+    save();
+    resetForm();
+    render();
+    return false;
+  }
+
+  function resetForm() {
+    document.getElementById('order-form').reset();
+    document.getElementById('order-id').value = '';
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('currency').value = 'ILS';
+    document.getElementById('status').value = 'ordered';
+  }
+
+  function editOrder(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    document.getElementById('order-id').value = o.id;
+    document.getElementById('name').value = o.name || '';
+    document.getElementById('store').value = o.store || '';
+    document.getElementById('category').value = o.category || '';
+    document.getElementById('date').value = o.date || '';
+    document.getElementById('amount').value = o.amount || '';
+    document.getElementById('currency').value = o.currency || 'ILS';
+    document.getElementById('status').value = o.status || 'ordered';
+    document.getElementById('tracking').value = o.tracking || '';
+    document.getElementById('trackingUrl').value = o.trackingUrl || '';
+    document.getElementById('currentLocation').value = o.currentLocation || '';
+    document.getElementById('expectedDate').value = o.expectedDate || '';
+    document.getElementById('notes').value = o.notes || '';
+    document.getElementById('form-card').classList.remove('collapsed');
+    document.getElementById('form-card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function deleteOrder(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    if (!confirm(`למחוק את ההזמנה "${o.name}"?`)) return;
+    orders = orders.filter(x => x.id !== id);
+    save();
+    render();
+    toast('ההזמנה נמחקה');
+  }
+
+  function setSort(field) {
+    if (sortField === field) {
+      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortField = field;
+      sortDir = field === 'date' || field === 'amount' ? 'desc' : 'asc';
+    }
+    render();
+  }
+
+  function clearFilters() {
+    document.getElementById('search').value = '';
+    document.getElementById('filter-status').value = '';
+    document.getElementById('filter-category').value = '';
+    document.getElementById('filter-store').value = '';
+    render();
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('הנתונים יוצאו');
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const imported = JSON.parse(evt.target.result);
+        if (!Array.isArray(imported)) throw new Error('לא תקין');
+        const mode = confirm(`נמצאו ${imported.length} הזמנות.\n\nאישור = מיזוג עם הנתונים הקיימים\nביטול = החלפת הנתונים הקיימים`);
+        if (mode) {
+          const existingIds = new Set(orders.map(o => o.id));
+          const newOnes = imported.filter(o => !existingIds.has(o.id));
+          orders = orders.concat(newOnes);
+          toast(`נוספו ${newOnes.length} הזמנות חדשות`);
+        } else {
+          orders = imported;
+          toast(`יובאו ${imported.length} הזמנות`);
+        }
+        save();
+        render();
+      } catch(err) {
+        alert('שגיאה בייבוא הקובץ: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  function formatAmount(amount, currency) {
+    if (!amount) return '—';
+    const sym = CURRENCY_SYMBOLS[currency] || currency;
+    return `${sym}${amount.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    const date = new Date(d);
+    return date.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function formatDateTime(d) {
+    if (!d) return '—';
+    const date = new Date(d);
+    return date.toLocaleString('he-IL', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function renderStats() {
+    const inTransit = orders.filter(o => ['shipped', 'transit', 'processing'].includes(o.status)).length;
+    const delivered = orders.filter(o => o.status === 'delivered').length;
+    const totalILS = orders
+      .filter(o => o.currency === 'ILS' && o.status !== 'cancelled')
+      .reduce((s, o) => s + (o.amount || 0), 0);
+    const thisMonth = orders.filter(o => {
+      if (!o.date) return false;
+      const d = new Date(o.date);
+      const now = new Date();
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+
+    document.getElementById('stats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">סך הכל הזמנות</div>
+        <div class="stat-value">${orders.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">החודש</div>
+        <div class="stat-value">${thisMonth}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">בדרך אליך</div>
+        <div class="stat-value" style="color: var(--warning)">${inTransit}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">הגיעו</div>
+        <div class="stat-value" style="color: var(--success)">${delivered}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">סך הוצאה (₪)</div>
+        <div class="stat-value">${totalILS.toLocaleString('he-IL', { maximumFractionDigits: 0 })}</div>
+        <div class="stat-sub">הזמנות בש״ח, ללא מבוטלות</div>
+      </div>
+    `;
+  }
+
+  function populateFilters() {
+    const cats = [...new Set(orders.map(o => o.category).filter(Boolean))].sort();
+    const stores = [...new Set(orders.map(o => o.store).filter(Boolean))].sort();
+
+    const catSel = document.getElementById('filter-category');
+    const currentCat = catSel.value;
+    catSel.innerHTML = '<option value="">כל הקטגוריות</option>' +
+      cats.map(c => `<option value="${escapeHtml(c)}" ${c === currentCat ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+
+    const storeSel = document.getElementById('filter-store');
+    const currentStore = storeSel.value;
+    storeSel.innerHTML = '<option value="">כל החנויות</option>' +
+      stores.map(s => `<option value="${escapeHtml(s)}" ${s === currentStore ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+    document.getElementById('stores-list').innerHTML =
+      stores.map(s => `<option value="${escapeHtml(s)}">`).join('');
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function getFiltered() {
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const fs = document.getElementById('filter-status').value;
+    const fc = document.getElementById('filter-category').value;
+    const fst = document.getElementById('filter-store').value;
+
+    let list = orders.filter(o => {
+      if (fs && o.status !== fs) return false;
+      if (fc && o.category !== fc) return false;
+      if (fst && o.store !== fst) return false;
+      if (q) {
+        const hay = [o.name, o.store, o.tracking, o.currentLocation, o.notes, o.category].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    list.sort((a, b) => {
+      let va = a[sortField], vb = b[sortField];
+      if (sortField === 'amount') { va = va || 0; vb = vb || 0; }
+      else { va = (va || '').toString().toLowerCase(); vb = (vb || '').toString().toLowerCase(); }
+      if (va < vb) return sortDir === 'asc' ? -1 : 1;
+      if (va > vb) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+    return list;
+  }
+
+  function updateSortIndicators() {
+    ['date','name','store','category','amount','status'].forEach(f => {
+      const el = document.getElementById('sort-' + f);
+      if (el) el.textContent = f === sortField ? (sortDir === 'asc' ? '▲' : '▼') : '';
+    });
+  }
+
+  function getOrderLocation(o) {
+    const text = [o.currentLocation, o.notes, o.store, o.tracking].filter(Boolean).join(' ').toLowerCase();
+    if (o.currentLocation) return o.currentLocation;
+    if (o.status === 'delivered') return 'נמסרה / הגיעה ליעד';
+    if (o.status === 'cancelled') return 'ההזמנה בוטלה';
+    if (o.status === 'returned') return 'בתהליך החזרה';
+    if (text.includes('פדואל') || text.includes('alei zahav') || text.includes('עלי זהב') || text.includes('לשם')) return 'ליד נקודת האיסוף';
+    if (text.includes('ישראל') || text.includes('israel')) return 'בישראל';
+    if (o.status === 'transit') return 'בדרך ליעד';
+    if (o.status === 'shipped') return 'יצאה מהמחסן';
+    if (o.status === 'processing') return 'בהכנה אצל הספק';
+    return 'ממתינה לעיבוד';
+  }
+
+  function getMapPosition(o, index, total) {
+    const spread = total > 1 ? (index % Math.min(total, 7)) / Math.max(Math.min(total, 7) - 1, 1) : 0.5;
+    const yOffset = ((index % 3) - 1) * 5;
+    const positions = {
+      ordered: [14, 72],
+      processing: [26, 58],
+      shipped: [42, 46],
+      transit: [60, 38],
+      delivered: [82, 64],
+      cancelled: [20, 82],
+      returned: [34, 78]
+    };
+    const base = positions[o.status] || [48, 52];
+    return {
+      x: Math.max(8, Math.min(92, base[0] + (spread - 0.5) * 14)),
+      y: Math.max(12, Math.min(88, base[1] + yOffset))
+    };
+  }
+
+  function focusOnMap(id) {
+    const marker = document.querySelector(`[data-marker-id="${CSS.escape(id)}"]`);
+    if (!marker) return;
+    marker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    marker.animate([
+      { transform: 'translate(-50%, -50%) scale(1)' },
+      { transform: 'translate(-50%, -50%) scale(1.5)' },
+      { transform: 'translate(-50%, -50%) scale(1)' }
+    ], { duration: 650, easing: 'ease-out' });
+  }
+
+  function showLocationDetails(id) {
+    const o = orders.find(order => order.id === id);
+    if (!o) return;
+    const location = getOrderLocation(o);
+    const details = o.locationDetails || 'אין עדיין פירוט מיקום מספק המעקב. אפשר ללחוץ על "בדוק מעקב" או לפתוח את קישור המעקב החיצוני אם קיים.';
+    const source = {
+      'tracking-link': 'קישור מעקב חיצוני',
+      'local-inference': 'הערכה מקומית',
+      'מיילים לא נקראו': 'מיילים לא נקראו',
+      'רשימה מקומית': 'רשימה מקומית'
+    }[o.trackingStatusSource || o.syncSource] || (o.syncSource || 'ידני');
+
+    document.getElementById('details-title').textContent = o.name || 'פרטי מיקום';
+    document.getElementById('details-body').innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-label">מיקום</div>
+        <div class="detail-value">${escapeHtml(location)}</div>
+        <div class="detail-label">סטטוס</div>
+        <div class="detail-value">${escapeHtml(STATUS_LABELS[o.status] || o.status || '—')}</div>
+        <div class="detail-label">מספר מעקב</div>
+        <div class="detail-value">${escapeHtml(o.tracking || '—')}</div>
+        <div class="detail-label">מקור מידע</div>
+        <div class="detail-value">${escapeHtml(source)}</div>
+        <div class="detail-label">נבדק לאחרונה</div>
+        <div class="detail-value">${formatDateTime(o.trackingCheckedAt || o.updatedAt)}</div>
+        <div class="detail-label">הגעה משוערת</div>
+        <div class="detail-value">${formatDate(o.expectedDate)}</div>
+        <div class="detail-label">פירוט</div>
+        <div class="detail-value">${escapeHtml(details).replace(/\n/g, '<br>')}</div>
+      </div>
+    `;
+
+    const action = document.getElementById('details-primary-action');
+    action.classList.toggle('hidden', !o.trackingUrl);
+    action.onclick = () => {
+      if (o.trackingUrl) window.open(o.trackingUrl, '_blank', 'noopener');
+    };
+
+    document.getElementById('details-modal').classList.remove('hidden');
+  }
+
+  function hideDetailsModal() {
+    document.getElementById('details-modal').classList.add('hidden');
+  }
+
+  function closeDetailsModal(event) {
+    if (event.target.id === 'details-modal') hideDetailsModal();
+  }
+
+  function renderMap(list) {
+    const map = document.getElementById('orders-map');
+    const mapList = document.getElementById('map-list');
+    if (!map || !mapList) return;
+
+    const active = list.filter(o => !['delivered', 'cancelled'].includes(o.status)).slice(0, 20);
+    map.querySelectorAll('.map-marker').forEach(marker => marker.remove());
+
+    if (active.length === 0) {
+      mapList.innerHTML = '<div class="map-empty">אין הזמנות פעילות להצגה במפה</div>';
+      return;
+    }
+
+    active.forEach((o, index) => {
+      const location = getOrderLocation(o);
+      const pos = getMapPosition(o, index, active.length);
+      const marker = document.createElement('button');
+      marker.type = 'button';
+      marker.className = `map-marker ${o.status || ''}`;
+      marker.style.left = `${pos.x}%`;
+      marker.style.top = `${pos.y}%`;
+      marker.dataset.markerId = o.id;
+      marker.dataset.label = `${o.name || 'הזמנה'} - ${location}`;
+      marker.title = `${o.name || 'הזמנה'} - ${location}`;
+      marker.onclick = () => showLocationDetails(o.id);
+      map.appendChild(marker);
+    });
+
+    mapList.innerHTML = active.map(o => `
+      <button class="map-list-item" onclick="showLocationDetails('${escapeHtml(o.id)}')">
+        <div class="map-list-title">${escapeHtml(o.name)}</div>
+        <div class="map-list-meta">${STATUS_LABELS[o.status] || o.status} · ${escapeHtml(getOrderLocation(o))}</div>
+      </button>
+    `).join('');
+  }
+
+  function render() {
+    renderStats();
+    populateFilters();
+    updateSortIndicators();
+
+    const list = getFiltered();
+    renderMap(list);
+    const body = document.getElementById('orders-body');
+    if (list.length === 0) {
+      body.innerHTML = `<tr><td colspan="9" class="empty">
+        <div class="icon">📭</div>
+        <div>${orders.length === 0 ? 'עדיין אין הזמנות. הוסף הזמנה ראשונה למעלה!' : 'לא נמצאו הזמנות בסינון הנוכחי'}</div>
+      </td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map(o => {
+      const statusBadge = `<span class="badge badge-${o.status}">${STATUS_LABELS[o.status] || o.status}</span>`;
+      const trackingCell = o.tracking
+        ? (o.trackingUrl
+            ? `<a class="tracking-link" href="${escapeHtml(o.trackingUrl)}" target="_blank" rel="noopener">${escapeHtml(o.tracking)}</a>`
+            : `<span style="font-family: monospace; font-size: 13px;">${escapeHtml(o.tracking)}</span>`)
+        : '—';
+      return `<tr>
+        <td>${formatDate(o.date)}</td>
+        <td>
+          <div style="font-weight: 500;">${escapeHtml(o.name)}</div>
+          ${o.notes ? `<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">${escapeHtml(o.notes.substring(0, 60))}${o.notes.length > 60 ? '…' : ''}</div>` : ''}
+        </td>
+        <td>${escapeHtml(o.store) || '—'}</td>
+        <td>${escapeHtml(o.category) || '—'}</td>
+        <td style="white-space: nowrap;">${formatAmount(o.amount, o.currency)}</td>
+        <td>${statusBadge}</td>
+        <td>${trackingCell}</td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="showLocationDetails('${o.id}')" title="פרטי מיקום">
+            ${escapeHtml(getOrderLocation(o))}
+          </button>
+          <div style="font-size: 12px; color: var(--muted);">${formatDate(o.expectedDate)}</div>
+        </td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-ghost btn-sm" onclick="focusOnMap('${o.id}')" title="הצג במפה">🗺️</button>
+            <button class="btn btn-ghost btn-sm" onclick="editOrder('${o.id}')" title="עריכה">✏️</button>
+            <button class="btn btn-ghost btn-sm" onclick="deleteOrder('${o.id}')" title="מחיקה" style="color: var(--danger);">🗑️</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Init
+  load();
+  resetForm();
+  render();
+</script>
+</body>
+</html>
